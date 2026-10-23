@@ -1,0 +1,24 @@
+# Environments
+venv/
+env/
+ENV/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Local secrets & configs
+.env
+.env.*
+instance/
+
+# Databases
+*.sqlite
+*.sqlite3
+*.db
+
+# Testing and coverage
+.pytest_cache/
+.coverage
+htmlcov/
