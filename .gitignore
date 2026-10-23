@@ -1,4 +1,4 @@
-# Environments
+﻿# Environments
 venv/
 env/
 ENV/
@@ -11,6 +11,7 @@ __pycache__/
 # Local secrets & configs
 .env
 .env.*
+!.env.example
 instance/
 
 # Databases
