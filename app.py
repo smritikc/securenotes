@@ -1,6 +1,8 @@
-﻿from flask import Flask, render_template_string
+﻿from flask import Flask, jsonify, render_template_string
+from config import config
 
 app = Flask(__name__)
+app.config.from_object(config["development"])
 
 HTML_TEMPLATE = """
 <!DOCTYPE html>
@@ -76,6 +78,14 @@ HTML_TEMPLATE = """
 @app.route("/")
 def home():
     return render_template_string(HTML_TEMPLATE)
+
+@app.route("/health")
+def health():
+    return jsonify({
+        "status": "healthy",
+        "service": "securenotes",
+        "version": "0.1.0"
+    })
 
 if __name__ == "__main__":
     app.run(debug=True, port=5000)
