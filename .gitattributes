@@ -1,0 +1,11 @@
+﻿# Auto detect text files and perform LF normalization
+* text=auto
+
+# Python and web files
+*.py text eol=lf
+*.html text eol=lf
+*.css text eol=lf
+*.md text eol=lf
+*.sql text eol=lf
+*.yml text eol=lf
+*.ini text eol=lf
