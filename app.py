@@ -1,5 +1,6 @@
 ﻿import functools
 import hmac
+import re
 import secrets
 from flask import (
     Flask, render_template, request, redirect,
@@ -78,8 +79,16 @@ def register():
 
         if not username:
             error = 'Username is required.'
+        elif not (3 <= len(username) <= 30):
+            error = 'Username must be between 3 and 30 characters.'
+        elif not re.match(r'^[a-zA-Z0-9_]+$', username):
+            error = 'Username can only contain letters, numbers, and underscores.'
         elif not password:
             error = 'Password is required.'
+        elif len(password) < 8:
+            error = 'Password must be at least 8 characters long.'
+        elif len(password) > 128:
+            error = 'Password cannot exceed 128 characters.'
 
         if error is None:
             try:
@@ -139,10 +148,16 @@ def notes():
     if request.method == 'POST':
         title = request.form.get('title', '').strip()
         content = request.form.get('content', '').strip()
+        error = None
 
         if not title:
-            flash('Title is required.', 'danger')
-        else:
+            error = 'Title is required.'
+        elif len(title) > 100:
+            error = 'Title cannot exceed 100 characters.'
+        elif len(content) > 5000:
+            error = 'Content cannot exceed 5000 characters.'
+
+        if error is None:
             db.execute(
                 'INSERT INTO notes (user_id, title, content) VALUES (?, ?, ?)',
                 (session['user_id'], title, content)
@@ -150,6 +165,8 @@ def notes():
             db.commit()
             flash('Note saved successfully.', 'success')
             return redirect(url_for('notes'))
+
+        flash(error, 'danger')
 
     user_notes = db.execute(
         'SELECT * FROM notes WHERE user_id = ? ORDER BY created_at DESC',

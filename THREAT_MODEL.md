@@ -77,4 +77,4 @@ This document records my manual security review of the initial SecureNotes basel
 3. [x] Add CSRF token generation and validation (Synchronizer Token Pattern).
 4. [ ] Implement rate limiting on `/login` and `/register`.
 5. [x] Configure secure cookies and defensive HTTP headers (CSP, X-Frame-Options, HttpOnly, SameSite).
-6. [ ] Add input validation (length limits and sanitization).
+6. [x] Add input validation (length limits and character sanitization).

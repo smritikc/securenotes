@@ -69,3 +69,42 @@ def test_cookie_security_flags(client):
     set_cookie = response.headers.get("Set-Cookie", "")
     assert "HttpOnly" in set_cookie
     assert "SameSite=Lax" in set_cookie
+
+def test_input_validation_username_rules(auth):
+    # Too short (< 3 chars)
+    res = auth.register("ab", "validPassword123")
+    assert b"between 3 and 30 characters" in res.data
+
+    # Too long (> 30 chars)
+    res = auth.register("a" * 31, "validPassword123")
+    assert b"between 3 and 30 characters" in res.data
+
+    # Illegal special characters / script injection attempts in username
+    res = auth.register("user<script>", "validPassword123")
+    assert b"letters, numbers, and underscores" in res.data
+
+def test_input_validation_password_length(auth):
+    # Under 8 characters
+    res = auth.register("validuser", "short7")
+    assert b"at least 8 characters long" in res.data
+
+def test_input_validation_note_boundaries(client, auth):
+    auth.register("writer1", "validPassword123")
+    auth.login("writer1", "validPassword123")
+    token = auth.get_csrf_token()
+
+    # Title exceeds 100 characters
+    res = client.post(
+        "/notes",
+        data={"title": "T" * 101, "content": "Valid body content", "csrf_token": token},
+        follow_redirects=True,
+    )
+    assert b"Title cannot exceed 100 characters" in res.data
+
+    # Content exceeds 5000 characters
+    res = client.post(
+        "/notes",
+        data={"title": "Valid Title", "content": "C" * 5001, "csrf_token": token},
+        follow_redirects=True,
+    )
+    assert b"Content cannot exceed 5000 characters" in res.data
