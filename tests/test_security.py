@@ -55,3 +55,17 @@ def test_rate_limiting_blocks_brute_force(client, auth):
         assert 429 in status_codes
     finally:
         limiter.enabled = False
+
+def test_defensive_security_headers(client):
+    response = client.get("/login")
+    assert response.headers.get("X-Frame-Options") == "DENY"
+    assert response.headers.get("X-Content-Type-Options") == "nosniff"
+    assert response.headers.get("Referrer-Policy") == "strict-origin-when-cross-origin"
+    assert "default-src 'self'" in response.headers.get("Content-Security-Policy", "")
+    assert "frame-ancestors 'none'" in response.headers.get("Content-Security-Policy", "")
+
+def test_cookie_security_flags(client):
+    response = client.get("/login")
+    set_cookie = response.headers.get("Set-Cookie", "")
+    assert "HttpOnly" in set_cookie
+    assert "SameSite=Lax" in set_cookie

@@ -34,6 +34,20 @@ def handle_csrf():
     if 'csrf_token' not in session:
         session['csrf_token'] = secrets.token_hex(32)
 
+@app.after_request
+def set_security_headers(response):
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["Content-Security-Policy"] = (
+        "default-src 'self'; "
+        "style-src 'self' 'unsafe-inline'; "
+        "script-src 'self'; "
+        "img-src 'self' data:; "
+        "frame-ancestors 'none';"
+    )
+    return response
+
 @app.context_processor
 def inject_csrf_token():
     return dict(csrf_token=lambda: session.get('csrf_token', ''))
