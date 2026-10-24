@@ -6,12 +6,22 @@ from flask import (
     url_for, session, flash, jsonify, abort
 )
 from werkzeug.security import generate_password_hash, check_password_hash
+from flask_limiter import Limiter
+from flask_limiter.util import get_remote_address
 from config import config
 from db import get_db, close_db
 
 app = Flask(__name__)
 app.config.from_object(config["development"])
 app.teardown_appcontext(close_db)
+
+limiter = Limiter(
+    key_func=get_remote_address,
+    app=app,
+    default_limits=["200 per day", "50 per hour"],
+    storage_uri="memory://",
+    headers_enabled=True,
+)
 
 @app.before_request
 def handle_csrf():
@@ -44,6 +54,7 @@ def index():
     return redirect(url_for('login'))
 
 @app.route('/register', methods=['GET', 'POST'])
+@limiter.limit("10 per minute")
 def register():
     if request.method == 'POST':
         username = request.form.get('username', '').strip()
@@ -74,6 +85,7 @@ def register():
     return render_template('register.html')
 
 @app.route('/login', methods=['GET', 'POST'])
+@limiter.limit("10 per minute")
 def login():
     if request.method == 'POST':
         username = request.form.get('username', '').strip()

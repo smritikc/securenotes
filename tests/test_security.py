@@ -1,5 +1,6 @@
 ﻿import sqlite3
 from werkzeug.security import check_password_hash
+from app import limiter
 
 def test_passwords_are_cryptographically_hashed(app, auth):
     auth.register("charlie", "SuperSecretPass123!")
@@ -36,3 +37,21 @@ def test_csrf_blocks_forged_invalid_token(client):
     )
     assert response.status_code == 400
     assert b"CSRF validation failed" in response.data
+
+def test_rate_limiting_blocks_brute_force(client, auth):
+    limiter.enabled = True
+    limiter.reset()
+    try:
+        token = auth.get_csrf_token()
+        responses = []
+        for i in range(12):
+            res = client.post(
+                "/login",
+                data={"username": "victim", "password": f"guess_{i}", "csrf_token": token},
+            )
+            responses.append(res)
+
+        status_codes = [r.status_code for r in responses]
+        assert 429 in status_codes
+    finally:
+        limiter.enabled = False

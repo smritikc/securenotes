@@ -1,7 +1,7 @@
 ﻿import os
 import tempfile
 import pytest
-from app import app as flask_app
+from app import app as flask_app, limiter
 from db import init_db
 
 @pytest.fixture
@@ -16,7 +16,9 @@ def app():
     with flask_app.app_context():
         init_db(db_path)
 
+    limiter.enabled = False
     yield flask_app
+    limiter.enabled = True
 
     os.close(db_fd)
     os.unlink(db_path)
