@@ -195,5 +195,10 @@ def health():
         "version": "0.1.0"
     })
 
+@app.errorhandler(404)
+def not_found(error):
+    return render_template('404.html'), 404
+
 if __name__ == '__main__':
     app.run(port=5000)
+

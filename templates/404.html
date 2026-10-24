@@ -1,0 +1,11 @@
+﻿{% extends "base.html" %}
+
+{% block title %}Page Not Found - SecureNotes{% endblock %}
+
+{% block content %}
+<div class="auth-card" style="text-align: center;">
+    <h2>404 - Page Not Found</h2>
+    <p style="margin: 16px 0; color: #57606a;">The page you are looking for does not exist or has been moved.</p>
+    <a href="{{ url_for('index') }}" class="btn btn-primary">Return Home</a>
+</div>
+{% endblock %}
