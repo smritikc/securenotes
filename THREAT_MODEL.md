@@ -74,7 +74,7 @@ This document records my manual security review of the initial SecureNotes basel
 ## 4. Hardening Roadmap
 1. [x] Set up automated test suite (`pytest`) and security linter (`bandit`) in CI.
 2. [x] Implement password hashing with salt (scrypt via werkzeug.security).
-3. [ ] Add CSRF token generation and validation.
+3. [x] Add CSRF token generation and validation (Synchronizer Token Pattern).
 4. [ ] Implement rate limiting on `/login` and `/register`.
 5. [ ] Configure secure cookies and defensive HTTP headers.
 6. [ ] Add input validation (length limits and sanitization).

@@ -25,21 +25,34 @@ def app():
 def client(app):
     return app.test_client()
 
+@pytest.fixture
+def csrf_token(client):
+    client.get("/login")
+    with client.session_transaction() as sess:
+        return sess.get("csrf_token")
+
 class AuthActions:
     def __init__(self, client):
         self._client = client
 
+    def get_csrf_token(self):
+        self._client.get("/login")
+        with self._client.session_transaction() as sess:
+            return sess.get("csrf_token")
+
     def register(self, username="alice", password="password123"):
+        token = self.get_csrf_token()
         return self._client.post(
             "/register",
-            data={"username": username, "password": password},
+            data={"username": username, "password": password, "csrf_token": token},
             follow_redirects=True,
         )
 
     def login(self, username="alice", password="password123"):
+        token = self.get_csrf_token()
         return self._client.post(
             "/login",
-            data={"username": username, "password": password},
+            data={"username": username, "password": password, "csrf_token": token},
             follow_redirects=True,
         )
 

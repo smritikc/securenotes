@@ -1,7 +1,9 @@
 ﻿import functools
+import hmac
+import secrets
 from flask import (
     Flask, render_template, request, redirect,
-    url_for, session, flash, jsonify
+    url_for, session, flash, jsonify, abort
 )
 from werkzeug.security import generate_password_hash, check_password_hash
 from config import config
@@ -10,6 +12,21 @@ from db import get_db, close_db
 app = Flask(__name__)
 app.config.from_object(config["development"])
 app.teardown_appcontext(close_db)
+
+@app.before_request
+def handle_csrf():
+    if request.method in ('POST', 'PUT', 'DELETE', 'PATCH'):
+        token = request.form.get('csrf_token') or request.headers.get('X-CSRF-Token')
+        expected = session.get('csrf_token')
+        if not token or not expected or not hmac.compare_digest(token, expected):
+            abort(400, description="CSRF validation failed: missing or invalid token.")
+
+    if 'csrf_token' not in session:
+        session['csrf_token'] = secrets.token_hex(32)
+
+@app.context_processor
+def inject_csrf_token():
+    return dict(csrf_token=lambda: session.get('csrf_token', ''))
 
 def login_required(view):
     @functools.wraps(view)
@@ -75,6 +92,7 @@ def login():
             session.clear()
             session['user_id'] = user['id']
             session['username'] = user['username']
+            session['csrf_token'] = secrets.token_hex(32)
             flash('Welcome back!', 'success')
             return redirect(url_for('notes'))
 
