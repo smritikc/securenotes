@@ -1,4 +1,4 @@
-﻿import functools
+import functools
 from flask import (
     Flask, render_template, request, redirect,
     url_for, session, flash, jsonify
@@ -133,4 +133,4 @@ def health():
     })
 
 if __name__ == '__main__':
-    app.run(debug=True, port=5000)
+    app.run(port=5000)
