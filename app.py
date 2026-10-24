@@ -1,8 +1,9 @@
-import functools
+﻿import functools
 from flask import (
     Flask, render_template, request, redirect,
     url_for, session, flash, jsonify
 )
+from werkzeug.security import generate_password_hash, check_password_hash
 from config import config
 from db import get_db, close_db
 
@@ -40,9 +41,10 @@ def register():
 
         if error is None:
             try:
+                hashed_password = generate_password_hash(password)
                 db.execute(
                     'INSERT INTO users (username, password) VALUES (?, ?)',
-                    (username, password)
+                    (username, hashed_password)
                 )
                 db.commit()
                 flash('Account created! Please log in.', 'success')
@@ -63,11 +65,11 @@ def login():
         error = None
 
         user = db.execute(
-            'SELECT * FROM users WHERE username = ? AND password = ?',
-            (username, password)
+            'SELECT * FROM users WHERE username = ?',
+            (username,)
         ).fetchone()
 
-        if user is None:
+        if user is None or not check_password_hash(user['password'], password):
             error = 'Invalid username or password.'
         else:
             session.clear()

@@ -1,4 +1,4 @@
-ï»¿# SecureNotes - Threat Model & Security Audit
+# SecureNotes - Threat Model & Security Audit
 
 This document records my manual security review of the initial SecureNotes baseline (Step 3). The goal is to identify current vulnerabilities and design flaws before writing automated security tests and adding protections in the hardening phase.
 
@@ -20,7 +20,7 @@ This document records my manual security review of the initial SecureNotes basel
 ## 2. Findings & Identified Vulnerabilities
 
 ### Finding 1: Plaintext Password Storage
-- **OWASP Category:** A07:2021 â€“ Identification and Authentication Failures
+- **OWASP Category:** A07:2021 – Identification and Authentication Failures
 - **Location:** `app.py` (`register()` and `login()` functions)
 - **Observation:** Passwords submitted via the registration form are stored directly into the `users` table without hashing or salting:
   ```python
@@ -32,7 +32,7 @@ This document records my manual security review of the initial SecureNotes basel
 ---
 
 ### Finding 2: Lack of CSRF Protection
-- **OWASP Category:** A01:2021 â€“ Broken Access Control
+- **OWASP Category:** A01:2021 – Broken Access Control
 - **Location:** `templates/notes.html` (note creation and deletion forms)
 - **Observation:** State-changing `POST` requests do not include an anti-CSRF token:
   ```html
@@ -44,7 +44,7 @@ This document records my manual security review of the initial SecureNotes basel
 ---
 
 ### Finding 3: Missing Rate Limiting on Authentication Endpoints
-- **OWASP Category:** A04:2021 â€“ Insecure Design
+- **OWASP Category:** A04:2021 – Insecure Design
 - **Location:** `app.py` (`/login` route)
 - **Observation:** The login endpoint accepts unlimited repeated requests without throttling failed attempts or locking out IPs.
 - **Impact:** Attackers can perform automated credential stuffing or dictionary attacks against user accounts.
@@ -53,7 +53,7 @@ This document records my manual security review of the initial SecureNotes basel
 ---
 
 ### Finding 4: Insecure Session Configuration & Missing Security Headers
-- **OWASP Category:** A05:2021 â€“ Security Misconfiguration
+- **OWASP Category:** A05:2021 – Security Misconfiguration
 - **Location:** `config.py` and response headers
 - **Observation:** 
   1. Default Flask session cookies do not explicitly enforce `SESSION_COOKIE_HTTPONLY`, `SESSION_COOKIE_SAMESITE`, or `SESSION_COOKIE_SECURE`.
@@ -72,8 +72,8 @@ This document records my manual security review of the initial SecureNotes basel
 ---
 
 ## 4. Hardening Roadmap
-1. [ ] Set up automated test suite (`pytest`) and security linter (`bandit`) in CI.
-2. [ ] Implement password hashing with salt.
+1. [x] Set up automated test suite (`pytest`) and security linter (`bandit`) in CI.
+2. [x] Implement password hashing with salt (scrypt via werkzeug.security).
 3. [ ] Add CSRF token generation and validation.
 4. [ ] Implement rate limiting on `/login` and `/register`.
 5. [ ] Configure secure cookies and defensive HTTP headers.
