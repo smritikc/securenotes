@@ -1,85 +1,130 @@
-﻿from flask import Flask, jsonify, render_template_string
+﻿import functools
+from flask import (
+    Flask, render_template, request, redirect,
+    url_for, session, flash, jsonify
+)
 from config import config
+from db import get_db, close_db
 
 app = Flask(__name__)
 app.config.from_object(config["development"])
+app.teardown_appcontext(close_db)
 
-HTML_TEMPLATE = """
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SecureNotes - Baseline</title>
-    <style>
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            background-color: #0d1117;
-            color: #c9d1d9;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            min-height: 100vh;
-            margin: 0;
-        }
-        .card {
-            background-color: #161b22;
-            border: 1px solid #30363d;
-            border-radius: 10px;
-            padding: 32px;
-            max-width: 520px;
-            box-shadow: 0 8px 24px rgba(0,0,0,0.4);
-        }
-        h1 {
-            color: #58a6ff;
-            margin-top: 0;
-            font-size: 1.6rem;
-        }
-        .badge {
-            background-color: #238636;
-            color: #ffffff;
-            font-size: 0.8rem;
-            padding: 3px 8px;
-            border-radius: 12px;
-            display: inline-block;
-            margin-bottom: 16px;
-        }
-        p {
-            line-height: 1.6;
-        }
-        ul {
-            padding-left: 20px;
-            line-height: 1.6;
-        }
-        code {
-            background-color: #21262d;
-            padding: 2px 6px;
-            border-radius: 4px;
-            color: #79c0ff;
-        }
-    </style>
-</head>
-<body>
-    <div class="card">
-        <span class="badge">Step 1 Complete</span>
-        <h1>SecureNotes Baseline Online</h1>
-        <p>Flask web server is running successfully in the local virtual environment.</p>
-        <p><strong>Next milestones:</strong></p>
-        <ul>
-            <li>User Registration and Login (SQLite)</li>
-            <li>Note Creation, Listing, and Deletion</li>
-            <li>Threat Modeling and OWASP Top 10 Hardening</li>
-        </ul>
-    </div>
-</body>
-</html>
-"""
+def login_required(view):
+    @functools.wraps(view)
+    def wrapped_view(**kwargs):
+        if session.get('user_id') is None:
+            flash('Please log in to access this page.', 'info')
+            return redirect(url_for('login'))
+        return view(**kwargs)
+    return wrapped_view
 
-@app.route("/")
-def home():
-    return render_template_string(HTML_TEMPLATE)
+@app.route('/')
+def index():
+    if session.get('user_id'):
+        return redirect(url_for('notes'))
+    return redirect(url_for('login'))
 
-@app.route("/health")
+@app.route('/register', methods=['GET', 'POST'])
+def register():
+    if request.method == 'POST':
+        username = request.form.get('username', '').strip()
+        password = request.form.get('password', '')
+        db = get_db()
+        error = None
+
+        if not username:
+            error = 'Username is required.'
+        elif not password:
+            error = 'Password is required.'
+
+        if error is None:
+            try:
+                db.execute(
+                    'INSERT INTO users (username, password) VALUES (?, ?)',
+                    (username, password)
+                )
+                db.commit()
+                flash('Account created! Please log in.', 'success')
+                return redirect(url_for('login'))
+            except db.IntegrityError:
+                error = f'User "{username}" is already registered.'
+
+        flash(error, 'danger')
+
+    return render_template('register.html')
+
+@app.route('/login', methods=['GET', 'POST'])
+def login():
+    if request.method == 'POST':
+        username = request.form.get('username', '').strip()
+        password = request.form.get('password', '')
+        db = get_db()
+        error = None
+
+        user = db.execute(
+            'SELECT * FROM users WHERE username = ? AND password = ?',
+            (username, password)
+        ).fetchone()
+
+        if user is None:
+            error = 'Invalid username or password.'
+        else:
+            session.clear()
+            session['user_id'] = user['id']
+            session['username'] = user['username']
+            flash('Welcome back!', 'success')
+            return redirect(url_for('notes'))
+
+        flash(error, 'danger')
+
+    return render_template('login.html')
+
+@app.route('/logout')
+def logout():
+    session.clear()
+    flash('You have been logged out.', 'info')
+    return redirect(url_for('login'))
+
+@app.route('/notes', methods=['GET', 'POST'])
+@login_required
+def notes():
+    db = get_db()
+    if request.method == 'POST':
+        title = request.form.get('title', '').strip()
+        content = request.form.get('content', '').strip()
+
+        if not title:
+            flash('Title is required.', 'danger')
+        else:
+            db.execute(
+                'INSERT INTO notes (user_id, title, content) VALUES (?, ?, ?)',
+                (session['user_id'], title, content)
+            )
+            db.commit()
+            flash('Note saved successfully.', 'success')
+            return redirect(url_for('notes'))
+
+    user_notes = db.execute(
+        'SELECT * FROM notes WHERE user_id = ? ORDER BY created_at DESC',
+        (session['user_id'],)
+    ).fetchall()
+
+    return render_template('notes.html', notes=user_notes)
+
+@app.route('/notes/<int:note_id>/delete', methods=['POST'])
+@login_required
+def delete_note(note_id):
+    db = get_db()
+    db.execute(
+        'DELETE FROM notes WHERE id = ? AND user_id = ?',
+        (note_id, session['user_id'])
+    )
+    db.commit()
+    flash('Note deleted.', 'info')
+    return redirect(url_for('notes'))
+
+@app.route('/health')
 def health():
     return jsonify({
         "status": "healthy",
@@ -87,5 +132,5 @@ def health():
         "version": "0.1.0"
     })
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     app.run(debug=True, port=5000)
