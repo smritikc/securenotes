@@ -1,7 +1,8 @@
-﻿import functools
+import functools
 import hmac
 import re
 import secrets
+import os
 from flask import (
     Flask, render_template, request, redirect,
     url_for, session, flash, jsonify, abort
@@ -15,6 +16,17 @@ from db import get_db, close_db
 app = Flask(__name__)
 app.config.from_object(config["development"])
 app.teardown_appcontext(close_db)
+
+# Initialize DB if it doesn't exist
+@app.before_first_request
+def ensure_db():
+    db_path = app.config.get('DATABASE', None)
+    if not db_path:
+        from db import DATABASE as default_db_path
+        db_path = default_db_path
+    if not os.path.exists(db_path):
+        from db import init_db
+        init_db(db_path)
 
 limiter = Limiter(
     key_func=get_remote_address,
