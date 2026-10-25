@@ -20,7 +20,16 @@
     </div>
 
     <div class="notes-list">
-        <h3>Your Notes ({{ notes|length }})</h3>
+        <div class="notes-list-header">
+            <h3>Your Notes ({{ notes|length }})</h3>
+            <form method="GET" action="{{ url_for('notes') }}" class="search-form">
+                <input type="text" name="q" placeholder="Search by title..." value="{{ search_query or '' }}" class="search-input">
+                <button type="submit" class="btn btn-secondary btn-sm">Search</button>
+                {% if search_query %}
+                    <a href="{{ url_for('notes') }}" class="btn btn-secondary btn-sm">Clear</a>
+                {% endif %}
+            </form>
+        </div>
         {% if notes %}
             <div class="notes-grid">
                 {% for note in notes %}

@@ -238,6 +238,31 @@ textarea { resize: vertical; min-height: 100px; }
 .auth-footer a:hover { text-decoration: underline; }
 
 /* ── Notes Page ──────────────────────────────────────── */
+.notes-list-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+.notes-list-header h3 { margin-bottom: 0; }
+
+.search-form {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.search-input {
+    width: 200px;
+    padding: 6px 12px !important;
+    font-size: 0.85rem !important;
+    border-radius: 6px;
+}
+
+
 .notes-page { display: flex; flex-direction: column; gap: 28px; }
 
 .note-form-card {

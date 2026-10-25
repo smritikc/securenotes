@@ -170,12 +170,20 @@ def notes():
 
         flash(error, 'danger')
 
-    user_notes = db.execute(
-        'SELECT * FROM notes WHERE user_id = ? ORDER BY created_at DESC',
-        (session['user_id'],)
-    ).fetchall()
+    search_query = request.args.get('q', '').strip()
 
-    return render_template('notes.html', notes=user_notes)
+    if search_query:
+        user_notes = db.execute(
+            'SELECT * FROM notes WHERE user_id = ? AND title LIKE ? ORDER BY created_at DESC',
+            (session['user_id'], f'%{search_query}%')
+        ).fetchall()
+    else:
+        user_notes = db.execute(
+            'SELECT * FROM notes WHERE user_id = ? ORDER BY created_at DESC',
+            (session['user_id'],)
+        ).fetchall()
+
+    return render_template('notes.html', notes=user_notes, search_query=search_query)
 
 @app.route('/notes/<int:note_id>/edit', methods=['GET', 'POST'])
 @login_required
