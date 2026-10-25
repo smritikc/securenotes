@@ -248,6 +248,19 @@ def health():
 def not_found(error):
     return render_template('404.html'), 404
 
+import click
+
+@app.cli.command('init-db')
+def init_db_command():
+    """Create database tables from schema.sql.
+
+    Run with:  flask init-db
+    """
+    from db import init_db, DATABASE
+    db_path = app.config.get('DATABASE', DATABASE)
+    init_db(db_path)
+    click.echo(f'✅  Database initialised at: {db_path}')
+
 if __name__ == '__main__':
     app.run(port=5000)
 
