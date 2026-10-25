@@ -21,7 +21,7 @@
 
     <div class="notes-list">
         <div class="notes-list-header">
-            <h3>Your Notes ({{ notes|length }})</h3>
+            <h3>Your Notes ({{ total_notes }})</h3>
             <form method="GET" action="{{ url_for('notes') }}" class="search-form">
                 <input type="text" name="q" placeholder="Search by title..." value="{{ search_query or '' }}" class="search-input">
                 <button type="submit" class="btn btn-secondary btn-sm">Search</button>
@@ -49,6 +49,24 @@
                     </div>
                 {% endfor %}
             </div>
+
+            {% if total_pages > 1 %}
+                <div class="pagination">
+                    {% if page > 1 %}
+                        <a href="{{ url_for('notes', page=page-1, q=search_query) }}" class="btn btn-secondary btn-sm">« Prev</a>
+                    {% else %}
+                        <span class="btn btn-secondary btn-sm disabled">« Prev</span>
+                    {% endif %}
+
+                    <span class="page-indicator">Page {{ page }} of {{ total_pages }}</span>
+
+                    {% if page < total_pages %}
+                        <a href="{{ url_for('notes', page=page+1, q=search_query) }}" class="btn btn-secondary btn-sm">Next »</a>
+                    {% else %}
+                        <span class="btn btn-secondary btn-sm disabled">Next »</span>
+                    {% endif %}
+                </div>
+            {% endif %}
         {% else %}
             <p class="empty-state">No notes found. Create your first note above!</p>
         {% endif %}

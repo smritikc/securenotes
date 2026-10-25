@@ -353,6 +353,29 @@ textarea { resize: vertical; min-height: 100px; }
 
 .delete-form { margin: 0; }
 
+/* ── Pagination ──────────────────────────────────────── */
+.pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 16px;
+    margin-top: 28px;
+    padding: 12px 0;
+}
+
+.page-indicator {
+    font-size: 0.9rem;
+    color: var(--text-muted);
+    font-weight: 500;
+}
+
+.btn.disabled,
+span.btn.disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    pointer-events: none;
+}
+
 /* ── Empty State ─────────────────────────────────────── */
 .empty-state {
     color: var(--text-muted);

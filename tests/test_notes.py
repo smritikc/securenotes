@@ -1,4 +1,4 @@
-﻿def test_notes_requires_login(client):
+def test_notes_requires_login(client):
     response = client.get("/notes", follow_redirects=True)
     assert b"Please log in to access this page" in response.data
 
@@ -57,3 +57,35 @@ def test_cannot_delete_other_user_note(client, auth):
     auth.login("alice", "pass1234")
     response = client.get("/notes", follow_redirects=True)
     assert b"Alice Secret" in response.data
+
+def test_search_notes(client, auth):
+    auth.register("alice", "pass1234")
+    auth.login("alice", "pass1234")
+    token = auth.get_csrf_token()
+
+    client.post("/notes", data={"title": "Python Tricks", "content": "Flask tips", "csrf_token": token}, follow_redirects=True)
+    client.post("/notes", data={"title": "Daily Journal", "content": "Went for a run", "csrf_token": token}, follow_redirects=True)
+
+    # Search for Python
+    res = client.get("/notes?q=Python", follow_redirects=True)
+    assert b"Python Tricks" in res.data
+    assert b"Daily Journal" not in res.data
+
+def test_notes_pagination(client, auth):
+    auth.register("alice", "pass1234")
+    auth.login("alice", "pass1234")
+    token = auth.get_csrf_token()
+
+    for i in range(1, 9):
+        client.post("/notes", data={"title": f"Note {i}", "content": f"Content {i}", "csrf_token": token}, follow_redirects=True)
+
+    # Page 1 should have Note 8 down to Note 3 (per_page=6), and show Page 1 of 2
+    res_p1 = client.get("/notes?page=1", follow_redirects=True)
+    assert b"Page 1 of 2" in res_p1.data
+    assert b"Note 8" in res_p1.data
+
+    # Page 2 should have Note 2 and Note 1
+    res_p2 = client.get("/notes?page=2", follow_redirects=True)
+    assert b"Page 2 of 2" in res_p2.data
+    assert b"Note 1" in res_p2.data
+

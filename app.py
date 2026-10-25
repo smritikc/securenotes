@@ -4,6 +4,7 @@ import re
 import secrets
 import click
 import os
+import math
 from flask import (
     Flask, render_template, request, redirect,
     url_for, session, flash, jsonify, abort
@@ -171,19 +172,41 @@ def notes():
         flash(error, 'danger')
 
     search_query = request.args.get('q', '').strip()
+    page = request.args.get('page', 1, type=int)
+    if page < 1:
+        page = 1
+    per_page = 6
+    offset = (page - 1) * per_page
 
     if search_query:
-        user_notes = db.execute(
-            'SELECT * FROM notes WHERE user_id = ? AND title LIKE ? ORDER BY created_at DESC',
+        total_notes = db.execute(
+            'SELECT COUNT(*) FROM notes WHERE user_id = ? AND title LIKE ?',
             (session['user_id'], f'%{search_query}%')
+        ).fetchone()[0]
+        user_notes = db.execute(
+            'SELECT * FROM notes WHERE user_id = ? AND title LIKE ? ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?',
+            (session['user_id'], f'%{search_query}%', per_page, offset)
         ).fetchall()
     else:
-        user_notes = db.execute(
-            'SELECT * FROM notes WHERE user_id = ? ORDER BY created_at DESC',
+        total_notes = db.execute(
+            'SELECT COUNT(*) FROM notes WHERE user_id = ?',
             (session['user_id'],)
+        ).fetchone()[0]
+        user_notes = db.execute(
+            'SELECT * FROM notes WHERE user_id = ? ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?',
+            (session['user_id'], per_page, offset)
         ).fetchall()
 
-    return render_template('notes.html', notes=user_notes, search_query=search_query)
+    total_pages = max(1, math.ceil(total_notes / per_page))
+
+    return render_template(
+        'notes.html',
+        notes=user_notes,
+        search_query=search_query,
+        page=page,
+        total_pages=total_pages,
+        total_notes=total_notes
+    )
 
 @app.route('/notes/<int:note_id>/edit', methods=['GET', 'POST'])
 @login_required
