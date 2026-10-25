@@ -1,4 +1,4 @@
-﻿# SecureNotes
+# SecureNotes
 
 [![CI & Security Checks](https://github.com/smritikc/securenotes/actions/workflows/ci.yml/badge.svg)](https://github.com/smritikc/securenotes/actions/workflows/ci.yml)
 
@@ -50,4 +50,37 @@ pytest -v
 ```powershell
 bandit -r . -x ./venv,./tests
 ```
-\n## Quick Start\nRun \python -m venv venv\ and env\\Scripts\\activate then python app.py to start the server.
+
+## Deploying to the Web
+
+### Option 1 — Render (free, easiest)
+1. Go to [render.com](https://render.com) → New → Web Service → connect your repo.
+2. Build Command: `pip install -r requirements.txt`
+3. Start Command: `flask init-db && python app.py`
+4. Add env var `SECRET_KEY` with a long random value.
+5. Hit Deploy — live in ~2 minutes.
+
+### Option 2 — Railway
+1. Go to [railway.app](https://railway.app) → New Project → Deploy from GitHub.
+2. Add env var `SECRET_KEY`. Railway auto-detects Python. Done.
+
+### Option 3 — Fly.io
+```bash
+fly launch
+fly secrets set SECRET_KEY=your-long-random-secret
+fly deploy
+```
+
+> **Note:** SQLite works fine for learning. For production use PostgreSQL.
+
+## Project Structure
+```
+securenotes/
+├── app.py            # routes and config
+├── db.py             # DB helpers
+├── config.py         # dev/test/prod configs
+├── schema.sql        # table definitions
+├── static/style.css
+├── templates/        # login, register, notes, edit
+└── tests/            # pytest test suite
+```
