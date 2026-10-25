@@ -16,7 +16,8 @@ from config import config
 from db import get_db, close_db
 
 app = Flask(__name__)
-app.config.from_object(config["development"])
+env = os.environ.get("FLASK_ENV", "development").lower()
+app.config.from_object(config.get(env, config["development"]))
 app.teardown_appcontext(close_db)
 
 limiter = Limiter(
