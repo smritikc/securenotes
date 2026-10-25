@@ -2,6 +2,7 @@ import functools
 import hmac
 import re
 import secrets
+import click
 import os
 from flask import (
     Flask, render_template, request, redirect,
@@ -16,17 +17,6 @@ from db import get_db, close_db
 app = Flask(__name__)
 app.config.from_object(config["development"])
 app.teardown_appcontext(close_db)
-
-# Initialize DB if it doesn't exist
-@app.before_first_request
-def ensure_db():
-    db_path = app.config.get('DATABASE', None)
-    if not db_path:
-        from db import DATABASE as default_db_path
-        db_path = default_db_path
-    if not os.path.exists(db_path):
-        from db import init_db
-        init_db(db_path)
 
 limiter = Limiter(
     key_func=get_remote_address,
@@ -248,8 +238,6 @@ def health():
 def not_found(error):
     return render_template('404.html'), 404
 
-import click
-
 @app.cli.command('init-db')
 def init_db_command():
     """Create database tables from schema.sql.
@@ -262,5 +250,10 @@ def init_db_command():
     click.echo(f'✅  Database initialised at: {db_path}')
 
 if __name__ == '__main__':
+    from db import init_db, DATABASE
+    db_path = app.config.get('DATABASE', DATABASE)
+    if not os.path.exists(db_path):
+        with app.app_context():
+            init_db(db_path)
+        print(f"Database initialized at {db_path}")
     app.run(port=5000)
-
