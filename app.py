@@ -187,6 +187,43 @@ def notes():
 
     return render_template('notes.html', notes=user_notes)
 
+@app.route('/notes/<int:note_id>/edit', methods=['GET', 'POST'])
+@login_required
+def edit_note(note_id):
+    db = get_db()
+    note = db.execute(
+        'SELECT * FROM notes WHERE id = ? AND user_id = ?',
+        (note_id, session['user_id'])
+    ).fetchone()
+
+    if note is None:
+        abort(404)
+
+    if request.method == 'POST':
+        title = request.form.get('title', '').strip()
+        content = request.form.get('content', '').strip()
+        error = None
+
+        if not title:
+            error = 'Title is required.'
+        elif len(title) > 100:
+            error = 'Title cannot exceed 100 characters.'
+        elif len(content) > 5000:
+            error = 'Content cannot exceed 5000 characters.'
+
+        if error is None:
+            db.execute(
+                'UPDATE notes SET title = ?, content = ? WHERE id = ? AND user_id = ?',
+                (title, content, note_id, session['user_id'])
+            )
+            db.commit()
+            flash('Note updated successfully.', 'success')
+            return redirect(url_for('notes'))
+
+        flash(error, 'danger')
+
+    return render_template('edit_note.html', note=note)
+
 @app.route('/notes/<int:note_id>/delete', methods=['POST'])
 @login_required
 def delete_note(note_id):
