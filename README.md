@@ -50,3 +50,4 @@ pytest -v
 ```powershell
 bandit -r . -x ./venv,./tests
 ```
+\n## Quick Start\nRun \python -m venv venv\ and env\\Scripts\\activate then python app.py to start the server.
