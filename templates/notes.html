@@ -12,7 +12,8 @@
                 <input type="text" name="title" placeholder="Note title" required>
             </div>
             <div class="form-group">
-                <textarea name="content" rows="4" placeholder="Write your note here..." required></textarea>
+                <textarea id="note-content" name="content" rows="4" placeholder="Write your note here..." maxlength="5000" required></textarea>
+                <small class="char-counter" id="create-char-count">0 / 5000 characters</small>
             </div>
             <button type="submit" class="btn btn-primary">Save Note</button>
         </form>
@@ -44,4 +45,14 @@
         {% endif %}
     </div>
 </div>
+
+<script>
+    const ta = document.getElementById('note-content');
+    const cc = document.getElementById('create-char-count');
+    ta.addEventListener('input', function() {
+        const len = ta.value.length;
+        cc.textContent = len + ' / 5000 characters';
+        cc.style.color = len > 4800 ? '#f85149' : '#8b949e';
+    });
+</script>
 {% endblock %}
